@@ -1,6 +1,6 @@
 # Personal AI Request Router
 
-A stateless TypeScript API for Vercel: Gemini models in your configured order, then Puter.js. Send a prompt by URL or send conversation history as JSON. It does not edit files or run commands.
+A stateless TypeScript API for Vercel: Gemini models in your configured order, then Puter.js, then free OpenRouter models. Send a prompt by URL or send conversation history as JSON. It does not edit files or run commands.
 
 ## Local setup
 
@@ -21,6 +21,8 @@ Set at least one provider's credential **and** nonempty model list. Keys and tok
 | `GEMINI_MODELS` | Comma-separated Gemini model IDs, fastest preferred model first |
 | `PUTER_AUTH_TOKEN` | Your Puter account token |
 | `PUTER_MODELS` | Comma-separated Puter model IDs, in fallback order |
+| `OPENROUTER_API_KEY` | OpenRouter API key (server-only) |
+| `OPENROUTER_MODELS` | Ordered free OpenRouter model IDs; paid IDs are excluded |
 | `PORT` | Local server port, default 3000 |
 
 The example Gemini order uses model IDs listed in Google's [current model catalog](https://ai.google.dev/gemini-api/docs/models), checked December 11, 2026. This confirms published IDs, **not your project's access or free quota**. Verify and adjust the list in [AI Studio](https://aistudio.google.com/rate-limit). Quotas change and can be shared across models; changing API keys within a project does not create new quota. The router does not rotate accounts or keys.
@@ -163,3 +165,11 @@ npm run build
 Tests mock provider requests and exercise validation, history preservation, model/provider fallback, credentials, safety, cooldowns, deadlines, cancellation, and error sanitization. Live smoke testing requires your credentials and consumes allowance. Deploying or live provider testing is not part of the offline checks.
 
 Provider adapters implement `Provider` in `src/types.ts`, making a later browser worker possible. Browser automation, UI, streaming, databases, and OpenAI-compatible endpoints are deferred.
+
+## OpenRouter fallback
+
+OpenRouter is tried after all configured Gemini and Puter models. The defaults, checked against the live OpenRouter catalog on December 11, 2026, are `recursive/flint-v1.1:free` (coding-agent specialist, first choice for this workload) and `meta/muse-ember-1.1:free` (lightweight coding/chat alternative). This is a workload-based selection, not a universal benchmark ranking. See [Flint](https://openrouter.ai/recursive/flint-v1.1:free) and [Muse Ember](https://openrouter.ai/meta/muse-ember-1.1:free).
+
+Set `OPENROUTER_API_KEY` and `OPENROUTER_MODELS` locally and in the Vercel production environment. Only `:free` IDs are included in this provider's catalog and sent upstream; there is no automatic fallback to paid model IDs. Free model availability and account-wide request caps still apply. See [OpenRouter limits](https://openrouter.ai/docs/api/reference/limits). OpenRouter quota metadata is `null` because an account-wide remaining free-request balance is not tracked locally.
+
+Use `model=openrouter:recursive/flint-v1.1:free` to select OpenRouter explicitly. Because Puter also exposes Flint and Muse Ember, use provider-qualified codes from `/api/models` to avoid ambiguity. The request history, deadlines, cancellation, safety handling, and Retry-After cooldown behavior remain shared with the other adapters.
