@@ -23,6 +23,9 @@
   },
   "overrides": {
     "postal-mime": "^4.0.8",
-    "ws": "^8.23.0"
+    "ws": "^8.23.0",
+    "@heyputer/puter.js": {
+      "open": "8.4.2"
+    }
   }
 }

@@ -2,7 +2,7 @@
   "functions": {
     "api/chat.ts": {
       "maxDuration": 300,
-      "includeFiles": "node_modules/@heyputer/puter.js/dist/puter.cjs",
+      "includeFiles": "node_modules/**",
       "supportsCancellation": true
     }
   },

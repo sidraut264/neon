@@ -148,7 +148,7 @@ The overall generation deadline is 240 seconds, with at most 45 seconds per atte
 3. Add credentials and model lists as Vercel environment variables for the intended environments. Do not upload `.env.local`.
 4. Deploy and call `https://YOUR-PROJECT.vercel.app/api/chat?chat=Hello`.
 
-`vercel.json` reserves 300 seconds for the function and explicitly includes Puter's runtime bundle. Vercel must use Fluid compute for the documented Hobby duration; see [function limits](https://vercel.com/docs/functions/limitations). The endpoint uses Vercel's Web Standard `fetch` export and enables `supportsCancellation` so disconnects propagate through `Request.signal`.
+`vercel.json` reserves 300 seconds for the function and includes installed runtime dependencies. Puter's initializer is loaded with native Node require to preserve runtime file paths. An npm override pins its `open` dependency to CommonJS-compatible 8.4.2: the SDK's initializer requires that module, and Vercel rejects requiring the newer ESM-only release. The browser-opening helper is not invoked on the server. Vercel must use Fluid compute for the documented Hobby duration; see [function limits](https://vercel.com/docs/functions/limitations). The endpoint uses Vercel's Web Standard `fetch` export and enables `supportsCancellation` so disconnects propagate through `Request.signal`.
 
 There is no application authentication, as requested. The deployed endpoint is publicly callable and consumes your configured allowance. Vercel deployment protection, if enabled on your account, may separately restrict access.
 
