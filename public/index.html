@@ -31,22 +31,94 @@
   -d '{"chat":"Write a PHP hello world example"}'</pre>
 <p>JSON may also include <code>model</code> and <code>format</code>.</p>
 
-<h2>Send conversation history</h2>
-<pre>curl 'https://personal-ai-router.vercel.app/api/chat' \
-  -H 'Content-Type: application/json' \
-  -d '{"messages":[{"role":"system","content":"You are a coding assistant."},{"role":"user","content":"Explain recursion"},{"role":"assistant","content":"A function calls itself."},{"role":"user","content":"Show a PHP example"}]}'</pre>
-<p>Send exactly one of <code>chat</code> or <code>messages</code>. History is not saved; include it on each request. System messages must come first.</p>
+<h2>Chat parameters</h2>
+<ul>
+<li><code>chat</code> (required): your question or prompt.</li>
+<li><code>model</code> (optional): a code from <a href="/api/models">/api/models</a>. Omit for automatic fallback.</li>
+<li><code>format</code> (optional): <code>json</code> (default, answer plus metadata) or <code>text</code> (answer only).</li>
+</ul>
+<p>Send these parameters in a POST JSON body, or as URL-encoded GET query parameters. No API key is needed from the caller.</p>
 
-<h2>PHP example</h2>
+<h2>Complete PHP cURL chat example</h2>
+<p>Requires PHP with the cURL extension and outgoing HTTPS access.</p>
 <pre>&lt;?php
-$url = 'https://personal-ai-router.vercel.app/api/chat?' . http_build_query([
-    'chat' =&gt; 'Write a PHP hello world example',
-    'format' =&gt; 'text'
+header(&#x27;Content-Type: text/plain; charset=utf-8&#x27;);
+
+$payload = [
+    &#x27;chat&#x27; =&gt; &#x27;Write a PHP function to check whether a string is a palindrome.&#x27;,
+    &#x27;model&#x27; =&gt; &#x27;gemini:gemini-3.5-flash-lite&#x27;, // Optional; omit for automatic fallback.
+    &#x27;format&#x27; =&gt; &#x27;json&#x27;, // Optional: json (default) or text.
+];
+
+$curl = curl_init(&#x27;https://personal-ai-router.vercel.app/api/chat&#x27;);
+curl_setopt_array($curl, [
+    CURLOPT_POST =&gt; true,
+    CURLOPT_HTTPHEADER =&gt; [&#x27;Content-Type: application/json&#x27;],
+    CURLOPT_POSTFIELDS =&gt; json_encode($payload, JSON_THROW_ON_ERROR),
+    CURLOPT_RETURNTRANSFER =&gt; true,
+    CURLOPT_CONNECTTIMEOUT =&gt; 10,
+    CURLOPT_TIMEOUT =&gt; 250,
 ]);
-$response = file_get_contents($url);
-echo $response === false ? 'Request failed' : htmlspecialchars($response);
+
+$response = curl_exec($curl);
+$status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+$error = curl_error($curl);
+curl_close($curl);
+
+if ($response === false) {
+    throw new RuntimeException(&#x27;Request failed: &#x27; . $error);
+}
+if ($status &lt; 200 || $status &gt;= 300) {
+    throw new RuntimeException(&#x27;HTTP &#x27; . $status . &#x27;: &#x27; . $response);
+}
+
+if (($payload[&#x27;format&#x27;] ?? &#x27;json&#x27;) === &#x27;text&#x27;) {
+    echo $response;
+} else {
+    $data = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
+    echo $data[&#x27;response&#x27;];
+    // Also available: $data[&#x27;provider&#x27;], $data[&#x27;model&#x27;], $data[&#x27;quota&#x27;].
+}
 </pre>
-<p>Your PHP server must allow outgoing HTTPS requests.</p>
+
+<h2>Complete JavaScript fetch chat example</h2>
+<p>Save as <code>chat.mjs</code> and run <code>node chat.mjs</code> using Node.js 22. Browser use requires the same origin as this API; cross-origin browser requests are not currently enabled.</p>
+<pre>// Run with Node.js 22, or in a browser module on this API&#x27;s own origin.
+const payload = {
+  chat: &#x27;Write a JavaScript function to check whether a string is a palindrome.&#x27;,
+  model: &#x27;gemini:gemini-3.5-flash-lite&#x27;, // Optional; omit for automatic fallback.
+  format: &#x27;json&#x27;, // Optional: json (default) or text.
+};
+
+try {
+  const response = await fetch(&#x27;https://personal-ai-router.vercel.app/api/chat&#x27;, {
+    method: &#x27;POST&#x27;,
+    headers: { &#x27;Content-Type&#x27;: &#x27;application/json&#x27; },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(250000),
+  });
+
+  const body = await response.text();
+  if (!response.ok) throw new Error(`HTTP ${response.status}: ${body}`);
+
+  if (payload.format === &#x27;text&#x27;) {
+    console.log(body);
+  } else {
+    const data = JSON.parse(body);
+    console.log(data.response);
+    // Also available: data.provider, data.model, data.quota.
+  }
+} catch (error) {
+  console.error(&#x27;Request failed:&#x27;, error.message);
+}
+</pre>
+
+<h2>Complete command-line cURL chat example</h2>
+<pre>curl --fail-with-body --max-time 250 \
+  'https://personal-ai-router.vercel.app/api/chat' \
+  -H 'Content-Type: application/json' \
+  -d '{"chat":"Explain closures with a short code example","model":"gemini:gemini-3.5-flash-lite","format":"json"}'</pre>
+<p>Remove <code>model</code> to use fallback, or change <code>format</code> to <code>text</code> for just the answer.</p>
 
 <h2>Errors and limits</h2>
 <p>Errors return an HTTP error status and JSON, even with <code>format=text</code>:</p>
