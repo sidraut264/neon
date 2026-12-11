@@ -2,9 +2,55 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Personal AI Router</title></head>
 <body>
-<h1>Personal AI Router</h1>
-<p><a href="/api/models">List configured models</a></p>
-<p>Send a prompt to <code>/api/chat?chat=your-encoded-question</code>, or POST JSON containing <code>chat</code> or <code>messages</code> to <code>/api/chat</code>.</p>
-<p>Pass <code>model</code> with a code from the model list to select a specific model.</p>
+<h1>Personal AI Router API</h1>
+<p>Base URL: <code>https://personal-ai-router.vercel.app</code></p>
+
+<h2>List models</h2>
+<p><a href="/api/models">GET /api/models</a> returns configured models and their selection codes. Availability may vary.</p>
+
+<h2>Send a prompt</h2>
+<p><a href="/api/chat?chat=Say%20hello">GET /api/chat?chat=Say%20hello</a></p>
+<p>URL-encode your prompt. The default response is JSON:</p>
+<pre>{"response":"Hello!","provider":"gemini","model":"gemini-3.5-flash-lite"}</pre>
+<p><code>quota</code> contains local estimates when available, or <code>null</code> when unknown.</p>
+
+<h2>Select a model</h2>
+<p>Copy a <code>code</code> from <a href="/api/models">/api/models</a> and pass it as <code>model</code>:</p>
+<pre>curl --get 'https://personal-ai-router.vercel.app/api/chat' \
+  --data-urlencode 'chat=Explain PHP closures' \
+  --data-urlencode 'model=puter:openai/gpt-6-luna'</pre>
+<p>A selected model is used exclusively. Omit <code>model</code> for automatic fallback: Gemini, then Puter, then OpenRouter.</p>
+
+<h2>Plain text</h2>
+<p>Add <code>format=text</code> for just the answer:</p>
+<p><a href="/api/chat?chat=Say%20hello&amp;format=text">GET /api/chat?chat=Say%20hello&amp;format=text</a></p>
+
+<h2>POST a longer prompt</h2>
+<pre>curl 'https://personal-ai-router.vercel.app/api/chat' \
+  -H 'Content-Type: application/json' \
+  -d '{"chat":"Write a PHP hello world example"}'</pre>
+<p>JSON may also include <code>model</code> and <code>format</code>.</p>
+
+<h2>Send conversation history</h2>
+<pre>curl 'https://personal-ai-router.vercel.app/api/chat' \
+  -H 'Content-Type: application/json' \
+  -d '{"messages":[{"role":"system","content":"You are a coding assistant."},{"role":"user","content":"Explain recursion"},{"role":"assistant","content":"A function calls itself."},{"role":"user","content":"Show a PHP example"}]}'</pre>
+<p>Send exactly one of <code>chat</code> or <code>messages</code>. History is not saved; include it on each request. System messages must come first.</p>
+
+<h2>PHP example</h2>
+<pre>&lt;?php
+$url = 'https://personal-ai-router.vercel.app/api/chat?' . http_build_query([
+    'chat' =&gt; 'Write a PHP hello world example',
+    'format' =&gt; 'text'
+]);
+$response = file_get_contents($url);
+echo $response === false ? 'Request failed' : htmlspecialchars($response);
+</pre>
+<p>Your PHP server must allow outgoing HTTPS requests.</p>
+
+<h2>Errors and limits</h2>
+<p>Errors return an HTTP error status and JSON, even with <code>format=text</code>:</p>
+<pre>{"error":{"code":"UNKNOWN_MODEL","message":"Model is not configured. See /api/models for supported codes."}}</pre>
+<p>Maximum input: 1 MB and 200 messages. Each model attempt can take up to 45 seconds; automatic fallback has a 240-second overall deadline. Provider quotas still apply.</p>
 </body>
 </html>
